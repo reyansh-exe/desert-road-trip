@@ -19,7 +19,7 @@ ctx.fillRect(197, 0, 6, 600);
 // 4. dashed lines
 ctx.strokeStyle = '#333333';
 ctx.lineWidth = 6; 
-ctx.setLineDash([6, 6]);
+ctx.setLineDash([197, 0, 6, 10]);
 
 // 5.player car(body + windshield)
 ctx.filStyle = "crimson"
