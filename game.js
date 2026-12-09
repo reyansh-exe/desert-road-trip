@@ -12,12 +12,8 @@ ctx.fillStyle = 'white';
 ctx.fillRect(100, 0, 6, 600);
 ctx.fillRect(290, 0, 6, 600);
 
-// 3.yellow center line
-ctx.fillStyle = 'gold';
-ctx.fillRect(197, 0, 6, 600);
-
 // 4. dashed lines
-ctx.strokeStyle = '#333333';
+ctx.strokeStyle = '#fdef2b';
 ctx.lineWidth = 6; 
 ctx.setLineDash([197, 0, 6, 10]);
 
