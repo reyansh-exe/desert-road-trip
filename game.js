@@ -9,6 +9,20 @@ ctx.fillRect(100, 0, 200, 600);
 
 // 2. white lines
 ctx.fillStyle = 'white';
-ctx.fillRect(100, 0, 10, 600);
-ctx.fillRect(290, 0, 10, 600);
+ctx.fillRect(100, 0, 6, 600);
+ctx.fillRect(290, 0, 6, 600);
 
+// 3.yellow center line
+ctx.fillStyle = 'gold';
+ctx.fillRect(197, 0, 6, 600);
+
+// 4. dashed lines
+ctx.strokeStyle = '#333333';
+ctx.lineWidth = 6; 
+ctx.setLineDash([6, 6]);
+
+// 5.player car(body + windshield)
+ctx.filStyle = "crimson"
+ctx.fillRect(187, 480, 26, 60);
+ctx.fillStyle = "lightblue";
+ctx.fillRect(187, 492, 26, 14);
