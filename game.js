@@ -15,7 +15,7 @@ ctx.fillRect(290, 0, 6, 600);
 // 3.yellow center line
 ctx.fillStyle = 'gold';
 for (let y = 10; y < 600; y += 60) {
-   ctx.fillRect(197, y, 6, 30);
+   ctx.fillRect(197, y, 6, 20);
 }
 
 // 4. dashed lines
