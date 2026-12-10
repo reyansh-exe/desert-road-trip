@@ -3,6 +3,9 @@ const ctx = canvas.getContext('2d');
    let carX = 178;
    let dashOffset = 0;
    const keys ={};
+   letrock = [];
+   let spwanTimer = 0;
+   let gameOver = false;
 
    window.addEventListener('keydown', (e) => {
       keys[e.key.toLocaleLowerCase()] = true;
@@ -41,8 +44,9 @@ for (let y = -60 + dashOffset; y < 600; y += 60) {
 // 4. draw car
 ctx.fillStyle = 'red';
 ctx.fillRect(carX, 500, 20, 40);
-ctx.fillStyle = 'black';
-ctx.fillRect(carX, 492, 26, 14);
+ctx.fillStyle = 'lightblue';
+ctx.fillRect(carX, 492, 20, 14);
 
 requestAnimationFrame(loop);
 }
+loop();
