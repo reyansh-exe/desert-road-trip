@@ -13,10 +13,64 @@ let score = 0;
 window.addEventListener('keydown', (e) => {
    keys[e.key.toLowerCase()] = true;
 });
-
 window.addEventListener('keyup', (e) => {
    keys[e.key.toLowerCase()] = false;
 });
+
+function drawCar(x) {
+   ctx.save();
+
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+   ctx.fillRect(x - 3, 512, 34, 34);
+
+   ctx.fillStyle = '#111111';
+   ctx.fillRect(x - 5, 509, 6, 12);
+   ctx.fillRect(x + 27, 509, 6, 12);
+   ctx.fillRect(x - 5, 529, 6, 12);
+   ctx.fillRect(x + 27, 529, 6, 12);
+
+   ctx.fillStyle = '#b51e1e';
+   ctx.beginPath();
+   ctx.moveTo(x + 2, 500);
+   ctx.lineTo(x + 26, 500);
+   ctx.quadraticCurveTo(x + 30, 500, x + 30, 504);
+   ctx.lineTo(x + 30, 536);
+   ctx.quadraticCurveTo(x + 30, 540, x + 26, 540);
+   ctx.lineTo(x + 2, 540);
+   ctx.quadraticCurveTo(x - 2, 540, x - 2, 536);
+   ctx.lineTo(x - 2, 504);
+   ctx.quadraticCurveTo(x - 2, 500, x + 2, 500);
+   ctx.closePath();
+   ctx.fill();
+
+   ctx.fillStyle = '#d22d2d';
+   ctx.fillRect(x + 1, 503, 26, 4);
+   ctx.fillStyle = '#ff5555';
+   ctx.fillRect(x + 2, 503, 5, 2);
+
+   ctx.fillStyle = '#7ec8e3';
+   ctx.beginPath();
+   ctx.moveTo(x + 4, 493);
+   ctx.lineTo(x + 24, 493);
+   ctx.lineTo(x + 27, 501);
+   ctx.lineTo(x + 1, 501);
+   ctx.closePath();
+   ctx.fill();
+
+   ctx.fillStyle = '#bcecff';
+   ctx.fillRect(x + 5, 494, 7, 6);
+   ctx.fillStyle = '#4d6f78';
+   ctx.fillRect(x + 13, 493, 2, 8);
+
+   ctx.fillStyle = '#ffdd55';
+   ctx.fillRect(x + 1, 505, 5, 3);
+   ctx.fillRect(x + 22, 505, 5, 3);
+   ctx.fillStyle = '#8a1111';
+   ctx.fillRect(x + 1, 534, 5, 3);
+   ctx.fillRect(x + 22, 534, 5, 3);
+
+   ctx.restore();
+}
 
 function loop() {
    if (keys['a'] || keys['d']) {
@@ -66,10 +120,7 @@ function loop() {
    ctx.fillText(`Score: ${score}`, 15, 30);
 
    // 4. Draw car
-   ctx.fillStyle = 'red';
-   ctx.fillRect(carX, 500, 20, 40);
-   ctx.fillStyle = 'lightblue';
-   ctx.fillRect(carX, 492, 20, 14);
+   drawCar(carX);
 
    // 5. Move, draw, and check collision for rocks
    for (let i = rocks.length - 1; i >= 0; i--) {
