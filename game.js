@@ -1,5 +1,24 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
+   let carX = 178;
+   let dashOffset = 0;
+   const keys ={};
+
+   window.addEventListener('keydown', (e) => {
+      keys[e.key.toLocaleLowerCase()] = true;
+   });
+
+   window.addEventListener('keyup', (e) => {
+      keys[e.key.toLocaleLowerCase()] = false;
+   });
+
+function loop() {
+   if (keys['a'] || keys['d']) {
+      carX += (keys['d'] ? 5 : -5);
+   }
+   if (carX < 100) carX = 100;
+   if (carX > 294) carX = 294;
+
 ctx.fillStyle = 'sandybrown';
 ctx.fillRect(0, 0, 400,600);
 
@@ -24,7 +43,8 @@ ctx.lineWidth = 6;
 ctx.setLineDash([197, 0, 6, 10]);
 
 // 5.player car(body + windshield)
-ctx.filStyle = "red"
+ctx.fillStyle = "red";
 ctx.fillRect(187, 480, 26, 60);
 ctx.fillStyle = "lightblue";
-ctx.fillRect(187, 492, 26, 14);
+ctx.fillRect(187, 492, 26, 14)
+}
