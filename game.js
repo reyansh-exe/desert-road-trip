@@ -19,6 +19,16 @@ function loop() {
    if (keys['a'] || keys['d']) {
       carX += (keys['d'] ? 5 : -5);
    }
+
+if(gameOver) return
+// spwan a new rock every ~55 frames
+spwanTimer++;
+if (spwanTimer > 55) {
+   let rockX = 110 + Math.random() * 150;
+   rock.push({ x: rockX, y: -30, w: 30, h: 24});
+   spwanTimer = 0;
+}
+
    if (carX < 100) carX = 100;
    if (carX > 294) carX = 294;
 
