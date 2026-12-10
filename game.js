@@ -9,6 +9,14 @@ let spawnTimer = 0;
 let gameOver = false;
 let elapsedFrames = 0;
 let score = 0;
+const roadLeft = 100;
+const roadRight = 300;
+const carLeftOffset = 5;
+const carRightOffset = 33;
+const carTop = 493;
+const carBottom = 540;
+const carMinX = roadLeft + carLeftOffset;
+const carMaxX = roadRight - carRightOffset;
 
 window.addEventListener('keydown', (e) => {
    keys[e.key.toLowerCase()] = true;
@@ -93,8 +101,7 @@ function loop() {
       spawnTimer = 0;
    }
 
-   if (carX < 100) carX = 100;
-   if (carX > 294) carX = 294;
+   carX = Math.max(carMinX, Math.min(carMaxX, carX));
 
    ctx.fillStyle = 'sandybrown';
    ctx.fillRect(0, 0, 400, 600);
@@ -132,10 +139,10 @@ function loop() {
       ctx.fillStyle = 'black';
       ctx.fillRect(rock.x + 5, rock.y + 5, rock.w - 10, rock.h - 10);
 
-      const hit = carX < rock.x + rock.w &&
-         carX + 20 > rock.x &&
-         500 < rock.y + rock.h &&
-         540 > rock.y;
+      const hit = carX - carLeftOffset < rock.x + rock.w &&
+         carX + carRightOffset > rock.x &&
+         carTop < rock.y + rock.h &&
+         carBottom > rock.y;
 
       if (hit) {
          gameOver = true;
