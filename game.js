@@ -2,6 +2,8 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 let carX = 178;
+let carVelocity = 0;
+let steeringAngle = 0;
 let dashOffset = 0;
 const keys = {};
 let rocks = [];
@@ -13,22 +15,33 @@ let elapsedFrames = 0;
 let score = 0;
 const roadLeft = 100;
 const roadRight = 300;
-const carLeftOffset = 5;
-const carRightOffset = 33;
+const carLeftOffset = 10;
+const carRightOffset = 38;
 const carTop = 493;
 const carBottom = 540;
 const carMinX = roadLeft + carLeftOffset;
 const carMaxX = roadRight - carRightOffset;
 
 window.addEventListener('keydown', (e) => {
-   keys[e.key.toLowerCase()] = true;
+   const key = e.key.toLowerCase();
+   keys[key] = true;
+   if (['a', 'd', 'arrowleft', 'arrowright'].includes(key)) {
+      e.preventDefault();
+   }
 });
 window.addEventListener('keyup', (e) => {
-   keys[e.key.toLowerCase()] = false;
+   const key = e.key.toLowerCase();
+   keys[key] = false;
+   if (['a', 'd', 'arrowleft', 'arrowright'].includes(key)) {
+      e.preventDefault();
+   }
 });
 
-function drawCar(x) {
+function drawCar(x, angle) {
    ctx.save();
+   ctx.translate(x + 14, 516);
+   ctx.rotate(angle);
+   ctx.translate(-(x + 14), -516);
 
    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
    ctx.fillRect(x - 3, 512, 34, 34);
@@ -124,9 +137,23 @@ function drawTrafficCar(x, y, color) {
 }
 
 function loop() {
-   if (keys['a'] || keys['d']) {
-      carX += keys['d'] ? 5 : -5;
+   const steeringDirection =
+      (keys['d'] || keys['arrowright'] ? 1 : 0) -
+      (keys['a'] || keys['arrowleft'] ? 1 : 0);
+
+   if (steeringDirection !== 0) {
+      carVelocity += steeringDirection * 0.7;
+   } else {
+      carVelocity *= 0.82;
+      if (Math.abs(carVelocity) < 0.05) {
+         carVelocity = 0;
+      }
    }
+
+   carVelocity = Math.max(-6, Math.min(6, carVelocity));
+   carX += carVelocity;
+   const targetSteeringAngle = Math.max(-0.08, Math.min(0.08, carVelocity * 0.035));
+   steeringAngle += (targetSteeringAngle - steeringAngle) * 0.18;
 
    if (gameOver) return;
 
@@ -137,6 +164,7 @@ function loop() {
    const rockSpeed = Math.min(15, 7 + difficultyLevel * 0.8);
    const trafficInterval = Math.max(70, 170 - difficultyLevel * 12);
    const trafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
+   const trafficMistakeChance = Math.min(0.8, 0.45 + difficultyLevel * 0.08);
 
    // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
@@ -150,15 +178,26 @@ function loop() {
    if (trafficTimer > trafficInterval) {
       const lanes = [110, 175, 240];
       const colors = ['#2468d8', '#f0b323', '#35a66f', '#9b57d0'];
+      const laneX = lanes[Math.floor(Math.random() * lanes.length)];
       traffic.push({
-         x: lanes[Math.floor(Math.random() * lanes.length)],
+         x: laneX,
          y: -60,
-         color: colors[Math.floor(Math.random() * colors.length)]
+         color: colors[Math.floor(Math.random() * colors.length)],
+         laneX,
+         targetX: laneX,
+         driftVelocity: 0,
+         mistakeTimer: 40 + Math.random() * 100,
+         mistakeCount: 0,
+         makesMistakes: Math.random() < trafficMistakeChance
       });
       trafficTimer = 0;
    }
 
+   const previousX = carX;
    carX = Math.max(carMinX, Math.min(carMaxX, carX));
+   if (carX !== previousX) {
+      carVelocity = 0;
+   }
 
    ctx.fillStyle = 'sandybrown';
    ctx.fillRect(0, 0, 400, 600);
@@ -184,12 +223,37 @@ function loop() {
    ctx.fillText(`Score: ${score}`, 15, 30);
 
    // 4. Draw car
-   drawCar(carX);
+   drawCar(carX, steeringAngle);
 
    // 5. Move, draw, and check collision for traffic
    for (let i = traffic.length - 1; i >= 0; i--) {
       const vehicle = traffic[i];
       vehicle.y += trafficSpeed;
+
+      if (vehicle.makesMistakes) {
+         vehicle.mistakeTimer--;
+         if (vehicle.mistakeTimer <= 0 && vehicle.mistakeCount < 3) {
+            if (vehicle.targetX === vehicle.laneX) {
+               const possibleTargets = [
+                  vehicle.laneX - 45,
+                  vehicle.laneX + 45
+               ].filter((target) => target >= carMinX && target <= carMaxX);
+               vehicle.targetX = possibleTargets[
+                  Math.floor(Math.random() * possibleTargets.length)
+               ];
+            } else {
+               vehicle.targetX = vehicle.laneX;
+            }
+
+            vehicle.mistakeCount++;
+            vehicle.mistakeTimer = 70 + Math.random() * 100;
+         }
+      }
+
+      vehicle.driftVelocity += (vehicle.targetX - vehicle.x) * 0.025;
+      vehicle.driftVelocity *= 0.88;
+      vehicle.driftVelocity = Math.max(-1.4, Math.min(1.4, vehicle.driftVelocity));
+      vehicle.x += vehicle.driftVelocity;
       drawTrafficCar(vehicle.x, vehicle.y, vehicle.color);
 
       const hit = carX - carLeftOffset < vehicle.x + carRightOffset &&
@@ -244,13 +308,3 @@ function loop() {
 }
 
 loop();
-
-ctx.fillStyle = 'black';
-ctx.font = '30px Arial';
-ctx.fillText('Press A/D to move', 80, 300);
- ScrollTimeline = new ScrollTimeline({
-   source: document.scrollingElement,
-   orientation: 'block',
-   scrollOffsets: [CSS.percent(0), CSS.percent(100)],
-});
-
