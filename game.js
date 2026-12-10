@@ -6,6 +6,8 @@ let dashOffset = 0;
 const keys = {};
 let rocks = [];
 let spawnTimer = 0;
+let traffic = [];
+let trafficTimer = 0;
 let gameOver = false;
 let elapsedFrames = 0;
 let score = 0;
@@ -80,6 +82,47 @@ function drawCar(x) {
    ctx.restore();
 }
 
+function drawTrafficCar(x, y, color) {
+   ctx.save();
+
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+   ctx.fillRect(x - 3, y + 6, 34, 36);
+
+   ctx.fillStyle = '#111111';
+   ctx.fillRect(x - 5, y + 8, 6, 12);
+   ctx.fillRect(x + 27, y + 8, 6, 12);
+   ctx.fillRect(x - 5, y + 28, 6, 12);
+   ctx.fillRect(x + 27, y + 28, 6, 12);
+
+   ctx.fillStyle = color;
+   ctx.beginPath();
+   ctx.moveTo(x + 2, y);
+   ctx.lineTo(x + 26, y);
+   ctx.quadraticCurveTo(x + 30, y, x + 30, y + 4);
+   ctx.lineTo(x + 30, y + 44);
+   ctx.quadraticCurveTo(x + 30, y + 48, x + 26, y + 48);
+   ctx.lineTo(x + 2, y + 48);
+   ctx.quadraticCurveTo(x - 2, y + 48, x - 2, y + 44);
+   ctx.lineTo(x - 2, y + 4);
+   ctx.quadraticCurveTo(x - 2, y, x + 2, y);
+   ctx.closePath();
+   ctx.fill();
+
+   ctx.fillStyle = '#7ec8e3';
+   ctx.fillRect(x + 1, y + 29, 26, 10);
+   ctx.fillStyle = '#4d6f78';
+   ctx.fillRect(x + 13, y + 29, 2, 10);
+
+   ctx.fillStyle = '#ffdd55';
+   ctx.fillRect(x + 1, y + 42, 5, 3);
+   ctx.fillRect(x + 22, y + 42, 5, 3);
+   ctx.fillStyle = '#8a1111';
+   ctx.fillRect(x + 1, y + 3, 5, 3);
+   ctx.fillRect(x + 22, y + 3, 5, 3);
+
+   ctx.restore();
+}
+
 function loop() {
    if (keys['a'] || keys['d']) {
       carX += keys['d'] ? 5 : -5;
@@ -89,9 +132,11 @@ function loop() {
 
    elapsedFrames++;
    score = Math.floor(elapsedFrames / 60);
-   const difficultyLevel = Math.floor(elapsedFrames / 600);
-   const spawnInterval = Math.max(18, 55 - difficultyLevel * 4);
-   const rockSpeed = Math.min(12, 6 + difficultyLevel * 0.6);
+   const difficultyLevel = Math.floor(elapsedFrames / 450);
+   const spawnInterval = Math.max(12, 45 - difficultyLevel * 5);
+   const rockSpeed = Math.min(15, 7 + difficultyLevel * 0.8);
+   const trafficInterval = Math.max(70, 170 - difficultyLevel * 12);
+   const trafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
 
    // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
@@ -99,6 +144,18 @@ function loop() {
       const rockX = 110 + Math.random() * 150;
       rocks.push({ x: rockX, y: -30, w: 30, h: 24 });
       spawnTimer = 0;
+   }
+
+   trafficTimer++;
+   if (trafficTimer > trafficInterval) {
+      const lanes = [110, 175, 240];
+      const colors = ['#2468d8', '#f0b323', '#35a66f', '#9b57d0'];
+      traffic.push({
+         x: lanes[Math.floor(Math.random() * lanes.length)],
+         y: -60,
+         color: colors[Math.floor(Math.random() * colors.length)]
+      });
+      trafficTimer = 0;
    }
 
    carX = Math.max(carMinX, Math.min(carMaxX, carX));
@@ -129,7 +186,27 @@ function loop() {
    // 4. Draw car
    drawCar(carX);
 
-   // 5. Move, draw, and check collision for rocks
+   // 5. Move, draw, and check collision for traffic
+   for (let i = traffic.length - 1; i >= 0; i--) {
+      const vehicle = traffic[i];
+      vehicle.y += trafficSpeed;
+      drawTrafficCar(vehicle.x, vehicle.y, vehicle.color);
+
+      const hit = carX - carLeftOffset < vehicle.x + carRightOffset &&
+         carX + carRightOffset > vehicle.x - carLeftOffset &&
+         carTop < vehicle.y + 48 &&
+         carBottom > vehicle.y;
+
+      if (hit) {
+         gameOver = true;
+      }
+
+      if (vehicle.y > 600) {
+         traffic.splice(i, 1);
+      }
+   }
+
+   // 6. Move, draw, and check collision for rocks
    for (let i = rocks.length - 1; i >= 0; i--) {
       const rock = rocks[i];
       rock.y += rockSpeed;
@@ -146,16 +223,19 @@ function loop() {
 
       if (hit) {
          gameOver = true;
-         ctx.fillStyle = 'black';
-         ctx.font = '30px Arial';
-         ctx.fillText('Game Over', 120, 300);
-         ctx.font = '20px Arial';
-         ctx.fillText(`Final Score: ${score}`, 125, 335);
       }
 
       if (rock.y > 600) {
          rocks.splice(i, 1);
       }
+   }
+
+   if (gameOver) {
+      ctx.fillStyle = 'black';
+      ctx.font = '30px Arial';
+      ctx.fillText('Game Over', 120, 300);
+      ctx.font = '20px Arial';
+      ctx.fillText(`Final Score: ${score}`, 125, 335);
    }
 
    if (!gameOver) {
