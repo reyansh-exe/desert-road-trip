@@ -7,6 +7,8 @@ const keys = {};
 let rocks = [];
 let spawnTimer = 0;
 let gameOver = false;
+let elapsedFrames = 0;
+let score = 0;
 
 window.addEventListener('keydown', (e) => {
    keys[e.key.toLowerCase()] = true;
@@ -23,9 +25,15 @@ function loop() {
 
    if (gameOver) return;
 
-   // Spawn a new rock every ~55 frames.
+   elapsedFrames++;
+   score = Math.floor(elapsedFrames / 60);
+   const difficultyLevel = Math.floor(elapsedFrames / 600);
+   const spawnInterval = Math.max(18, 55 - difficultyLevel * 4);
+   const rockSpeed = Math.min(12, 6 + difficultyLevel * 0.6);
+
+   // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
-   if (spawnTimer > 55) {
+   if (spawnTimer > spawnInterval) {
       const rockX = 110 + Math.random() * 150;
       rocks.push({ x: rockX, y: -30, w: 30, h: 24 });
       spawnTimer = 0;
@@ -53,6 +61,10 @@ function loop() {
       ctx.fillRect(197, y, 6, 30);
    }
 
+   ctx.fillStyle = 'white';
+   ctx.font = '20px Arial';
+   ctx.fillText(`Score: ${score}`, 15, 30);
+
    // 4. Draw car
    ctx.fillStyle = 'red';
    ctx.fillRect(carX, 500, 20, 40);
@@ -62,7 +74,7 @@ function loop() {
    // 5. Move, draw, and check collision for rocks
    for (let i = rocks.length - 1; i >= 0; i--) {
       const rock = rocks[i];
-      rock.y += 6;
+      rock.y += rockSpeed;
 
       ctx.fillStyle = 'gray';
       ctx.fillRect(rock.x, rock.y, rock.w, rock.h);
@@ -79,6 +91,8 @@ function loop() {
          ctx.fillStyle = 'black';
          ctx.font = '30px Arial';
          ctx.fillText('Game Over', 120, 300);
+         ctx.font = '20px Arial';
+         ctx.fillText(`Final Score: ${score}`, 125, 335);
       }
 
       if (rock.y > 600) {
@@ -92,3 +106,13 @@ function loop() {
 }
 
 loop();
+
+ctx.fillStyle = 'black';
+ctx.font = '30px Arial';
+ctx.fillText('Press A/D to move', 80, 300);
+ ScrollTimeline = new ScrollTimeline({
+   source: document.scrollingElement,
+   orientation: 'block',
+   scrollOffsets: [CSS.percent(0), CSS.percent(100)],
+});
+
