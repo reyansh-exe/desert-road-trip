@@ -31,20 +31,18 @@ ctx.fillStyle = 'white';
 ctx.fillRect(100, 0, 6, 600);
 ctx.fillRect(290, 0, 6, 600);
 
-// 3.yellow center line
-ctx.fillStyle = 'gold';
-for (let y = 10; y < 600; y += 60) {
-   ctx.fillRect(197, y, 6, 20);
+// 3. yello center line (scrolling
+dashOffset = (dashOffset + 6) % 60;
+ctx.strokeStyle = 'gold';
+for (let y = -60 + dashOffset; y < 600; y += 60) {
+   ctx.fillRect(197, y, 6, 30);
 }
 
-// 4. dashed lines
-ctx.strokeStyle = '#333333';
-ctx.lineWidth = 6; 
-ctx.setLineDash([197, 0, 6, 10]);
+// 4. draw car
+ctx.fillStyle = 'red';
+ctx.fillRect(carX, 500, 20, 40);
+ctx.fillStyle = 'black';
+ctx.fillRect(carX, 492, 26, 14);
 
-// 5.player car(body + windshield)
-ctx.fillStyle = "red";
-ctx.fillRect(187, 480, 26, 60);
-ctx.fillStyle = "lightblue";
-ctx.fillRect(187, 492, 26, 14)
+requestAnimationFrame(loop);
 }
