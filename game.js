@@ -72,6 +72,21 @@ window.addEventListener('keyup', (e) => {
       e.preventDefault();
    }
 });
+document.querySelectorAll('[data-control]').forEach((button) => {
+   const controlKey = button.dataset.control;
+   const releaseControl = () => {
+      keys[controlKey] = false;
+   };
+   button.addEventListener('pointerdown', (e) => {
+      keys[controlKey] = true;
+      button.setPointerCapture(e.pointerId);
+      e.preventDefault();
+   });
+   button.addEventListener('pointerup', releaseControl);
+   button.addEventListener('pointercancel', releaseControl);
+   button.addEventListener('lostpointercapture', releaseControl);
+   button.addEventListener('contextmenu', (e) => e.preventDefault());
+});
 function drawCar(x, angle) {
    ctx.save();
    ctx.translate(x + 14, 516);
@@ -372,15 +387,18 @@ function loop() {
       (keys['d'] || keys['arrowright'] ? 1 : 0) -
       (keys['a'] || keys['arrowleft'] ? 1 : 0);
    const maxSteeringSpeed = boostFrames > 0 ? 7 : 5;
-   const steeringResponse = steeringDirection === 0 ? 0.12 : 0.16;
    const targetVelocity = steeringDirection * maxSteeringSpeed;
-   carVelocity += (targetVelocity - carVelocity) * steeringResponse;
+   if (steeringDirection !== 0) {
+      carVelocity = targetVelocity;
+   } else {
+      carVelocity *= 0.72;
+   }
    if (Math.abs(carVelocity) < 0.03) {
       carVelocity = 0;
    }
    carX += carVelocity;
    const targetSteeringAngle = Math.max(-0.08, Math.min(0.08, carVelocity * 0.035));
-   steeringAngle += (targetSteeringAngle - steeringAngle) * 0.18;
+   steeringAngle += (targetSteeringAngle - steeringAngle) * 0.35;
    if (gameOver) return;
    elapsedFrames++;
    score = Math.floor(elapsedFrames / 60);

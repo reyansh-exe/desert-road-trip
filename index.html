@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <canvas id="game" width="400" height="600"></canvas>
+    <main class="game-shell">
+        <canvas id="game" width="800" height="900" aria-label="Desert road trip game"></canvas>
+        <div class="mobile-controls" aria-label="Touch steering controls">
+            <button type="button" data-control="arrowleft" aria-label="Steer left">&larr;</button>
+            <button type="button" data-control="arrowright" aria-label="Steer right">&rarr;</button>
+        </div>
+    </main>
     <script src="game.js"></script>
 </body>
