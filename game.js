@@ -19,6 +19,7 @@ let gameOver = false;
 let elapsedFrames = 0;
 let score = 0;
 let explosionParticles = [];
+let graceFrames = 180;
 const roadLeft = 100;
 const roadRight = 300;
 const carLeftOffset = 5;
@@ -376,6 +377,7 @@ function restartGame() {
    elapsedFrames = 0;
    score = 0;
    explosionParticles = [];
+   graceFrames = 180;
    canvas.style.filter = 'none';
    Object.keys(keys).forEach((key) => {
       keys[key] = false;
@@ -413,6 +415,7 @@ function loop() {
    if (boostFrames > 0) boostFrames--;
    if (companionFrames > 0) companionFrames--;
    if (blurFrames > 0) blurFrames--;
+   if (graceFrames > 0) graceFrames--;
    canvas.style.filter = blurFrames > 0 ? 'blur(3px)' : 'none';
    // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
@@ -511,7 +514,7 @@ function loop() {
          carX + carRightOffset > vehicle.x - carLeftOffset &&
          carTop < vehicle.y + 48 &&
          carBottom > vehicle.y;
-      if (hit && !gameOver) {
+      if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
          createExplosion(carX + 14, 516);
       }
@@ -531,7 +534,7 @@ function loop() {
          carX + carRightOffset > rock.x &&
          carTop < rock.y + rock.h &&
          carBottom > rock.y;
-      if (hit && !gameOver) {
+      if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
          createExplosion(carX + 14, 516);
       }
@@ -564,10 +567,12 @@ function loop() {
    if (gameOver) {
       drawGameOverScreen();
       drawExplosion();
+      drawCar(carX, steeringAngle);
    }
    if (!gameOver) {
       requestAnimationFrame(loop);
    }
 }
 
+canvas.focus();
 loop();
