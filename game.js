@@ -1,6 +1,6 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-
+ctx.scale(2, 1.5);
 let carX = 178;
 let carVelocity = 0;
 let steeringAngle = 0;
@@ -10,20 +10,56 @@ let rocks = [];
 let spawnTimer = 0;
 let traffic = [];
 let trafficTimer = 0;
+let pickups = [];
+let pickupTimer = 0;
+let boostFrames = 0;
+let companionFrames = 0;
+let blurFrames = 0;
 let gameOver = false;
 let elapsedFrames = 0;
 let score = 0;
+let explosionParticles = [];
 const roadLeft = 100;
 const roadRight = 300;
-const carLeftOffset = 10;
-const carRightOffset = 38;
+const carLeftOffset = 5;
+const carRightOffset = 33;
 const carTop = 493;
 const carBottom = 540;
 const carMinX = roadLeft + carLeftOffset;
 const carMaxX = roadRight - carRightOffset;
-
+const biomes = [
+   {
+      name: 'Golden Desert',
+      ground: '#d79750',
+      dune: '#efb768',
+      shoulder: '#e8b878',
+      road: '#343434',
+      cactus: '#2e7938'
+   },
+   {
+      name: 'Red Canyon',
+      ground: '#b85f45',
+      dune: '#d77a58',
+      shoulder: '#cf8a65',
+      road: '#30303a',
+      cactus: '#5f8b47'
+   },
+   {
+      name: 'Night Oasis',
+      ground: '#384e60',
+      dune: '#526b78',
+      shoulder: '#5d7282',
+      road: '#282933',
+      cactus: '#58a374'
+   }
+];
 window.addEventListener('keydown', (e) => {
    const key = e.key.toLowerCase();
+   if (key === 'r' && gameOver) {
+      restartGame();
+      e.preventDefault();
+      return;
+   }
    keys[key] = true;
    if (['a', 'd', 'arrowleft', 'arrowright'].includes(key)) {
       e.preventDefault();
@@ -36,22 +72,18 @@ window.addEventListener('keyup', (e) => {
       e.preventDefault();
    }
 });
-
 function drawCar(x, angle) {
    ctx.save();
    ctx.translate(x + 14, 516);
    ctx.rotate(angle);
    ctx.translate(-(x + 14), -516);
-
    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
    ctx.fillRect(x - 3, 512, 34, 34);
-
    ctx.fillStyle = '#111111';
    ctx.fillRect(x - 5, 509, 6, 12);
    ctx.fillRect(x + 27, 509, 6, 12);
    ctx.fillRect(x - 5, 529, 6, 12);
    ctx.fillRect(x + 27, 529, 6, 12);
-
    ctx.fillStyle = '#b51e1e';
    ctx.beginPath();
    ctx.moveTo(x + 2, 500);
@@ -65,12 +97,10 @@ function drawCar(x, angle) {
    ctx.quadraticCurveTo(x - 2, 500, x + 2, 500);
    ctx.closePath();
    ctx.fill();
-
    ctx.fillStyle = '#d22d2d';
    ctx.fillRect(x + 1, 503, 26, 4);
    ctx.fillStyle = '#ff5555';
    ctx.fillRect(x + 2, 503, 5, 2);
-
    ctx.fillStyle = '#7ec8e3';
    ctx.beginPath();
    ctx.moveTo(x + 4, 493);
@@ -79,34 +109,27 @@ function drawCar(x, angle) {
    ctx.lineTo(x + 1, 501);
    ctx.closePath();
    ctx.fill();
-
    ctx.fillStyle = '#bcecff';
    ctx.fillRect(x + 5, 494, 7, 6);
    ctx.fillStyle = '#4d6f78';
    ctx.fillRect(x + 13, 493, 2, 8);
-
    ctx.fillStyle = '#ffdd55';
    ctx.fillRect(x + 1, 505, 5, 3);
    ctx.fillRect(x + 22, 505, 5, 3);
    ctx.fillStyle = '#8a1111';
    ctx.fillRect(x + 1, 534, 5, 3);
    ctx.fillRect(x + 22, 534, 5, 3);
-
    ctx.restore();
 }
-
 function drawTrafficCar(x, y, color) {
    ctx.save();
-
    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
    ctx.fillRect(x - 3, y + 6, 34, 36);
-
    ctx.fillStyle = '#111111';
    ctx.fillRect(x - 5, y + 8, 6, 12);
    ctx.fillRect(x + 27, y + 8, 6, 12);
    ctx.fillRect(x - 5, y + 28, 6, 12);
    ctx.fillRect(x + 27, y + 28, 6, 12);
-
    ctx.fillStyle = color;
    ctx.beginPath();
    ctx.moveTo(x + 2, y);
@@ -120,43 +143,245 @@ function drawTrafficCar(x, y, color) {
    ctx.quadraticCurveTo(x - 2, y, x + 2, y);
    ctx.closePath();
    ctx.fill();
-
    ctx.fillStyle = '#7ec8e3';
    ctx.fillRect(x + 1, y + 29, 26, 10);
    ctx.fillStyle = '#4d6f78';
    ctx.fillRect(x + 13, y + 29, 2, 10);
-
    ctx.fillStyle = '#ffdd55';
    ctx.fillRect(x + 1, y + 42, 5, 3);
    ctx.fillRect(x + 22, y + 42, 5, 3);
    ctx.fillStyle = '#8a1111';
    ctx.fillRect(x + 1, y + 3, 5, 3);
    ctx.fillRect(x + 22, y + 3, 5, 3);
-
    ctx.restore();
 }
-
+function drawPickup(pickup) {
+   ctx.save();
+   ctx.translate(pickup.x, pickup.y);
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+   ctx.beginPath();
+   ctx.arc(13, 15, 18, 0, Math.PI * 2);
+   ctx.fill();
+   if (pickup.type === 'boost') {
+      ctx.fillStyle = '#f6c945';
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(4, 14);
+      ctx.lineTo(12, 14);
+      ctx.lineTo(8, 28);
+      ctx.lineTo(23, 11);
+      ctx.lineTo(15, 11);
+      ctx.closePath();
+      ctx.fill();
+   } else if (pickup.type === 'companion') {
+      ctx.fillStyle = '#f0b323';
+      ctx.fillRect(5, 10, 17, 13);
+      ctx.beginPath();
+      ctx.arc(11, 8, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(8, 7, 2, 0, Math.PI * 2);
+      ctx.arc(14, 7, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5b3219';
+      ctx.fillRect(10, 11, 4, 3);
+   } else {
+      ctx.fillStyle = '#8f4a28';
+      ctx.fillRect(10, 3, 8, 5);
+      ctx.fillStyle = '#d7a064';
+      ctx.fillRect(7, 8, 14, 18);
+      ctx.fillStyle = '#f5d6a8';
+      ctx.fillRect(9, 11, 10, 5);
+   }
+   ctx.restore();
+}
+function drawCompanion(x) {
+   ctx.save();
+   ctx.translate(x + 31, 548);
+   ctx.fillStyle = '#f0b323';
+   ctx.fillRect(0, 4, 15, 11);
+   ctx.beginPath();
+   ctx.arc(4, 2, 6, 0, Math.PI * 2);
+   ctx.fill();
+   ctx.fillStyle = '#5b3219';
+   ctx.fillRect(2, 1, 3, 3);
+   ctx.fillRect(8, 1, 3, 3);
+   ctx.fillRect(5, 6, 4, 2);
+   ctx.fillStyle = '#f0b323';
+   ctx.fillRect(12, 8, 8, 3);
+   ctx.restore();
+}
+function drawCactus(x, y, scale, color) {
+   ctx.save();
+   ctx.translate(x, y);
+   ctx.scale(scale, scale);
+   ctx.fillStyle = color;
+   ctx.fillRect(-4, 0, 8, 32);
+   ctx.fillRect(-14, 10, 11, 7);
+   ctx.fillRect(-14, 10, 5, 15);
+   ctx.fillRect(4, 16, 11, 7);
+   ctx.fillRect(10, 16, 5, 15);
+   ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+   ctx.fillRect(-2, 3, 2, 26);
+   ctx.restore();
+}
+function drawBiomeEnvironment(biome) {
+   ctx.fillStyle = biome.ground;
+   ctx.fillRect(0, 0, 400, 600);
+   ctx.fillStyle = biome.dune;
+   for (let y = -80 + (elapsedFrames * 2) % 180; y < 650; y += 180) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.quadraticCurveTo(45, y - 28, 90, y);
+      ctx.quadraticCurveTo(45, y + 22, 0, y);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(310, y + 65);
+      ctx.quadraticCurveTo(355, y + 35, 400, y + 65);
+      ctx.quadraticCurveTo(355, y + 92, 310, y + 65);
+      ctx.fill();
+   }
+   const cactusOffset = (elapsedFrames * 2) % 160;
+   for (let y = -160 + cactusOffset; y < 650; y += 160) {
+      const row = Math.floor((y + 160) / 160);
+      drawCactus(40 + (row % 2) * 12, y + 30, 0.9, biome.cactus);
+      drawCactus(355 - (row % 2) * 10, y + 85, 1.1, biome.cactus);
+   }
+}
+function drawRoad(biome) {
+   ctx.fillStyle = biome.shoulder;
+   ctx.fillRect(92, 0, 216, 600);
+   const roadGradient = ctx.createLinearGradient(100, 0, 300, 0);
+   roadGradient.addColorStop(0, '#2b2b2b');
+   roadGradient.addColorStop(0.5, biome.road);
+   roadGradient.addColorStop(1, '#2b2b2b');
+   ctx.fillStyle = roadGradient;
+   ctx.fillRect(100, 0, 200, 600);
+   ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+   const textureOffset = dashOffset * 2 % 24;
+   for (let y = -24 + textureOffset; y < 600; y += 24) {
+      ctx.fillRect(112, y, 2, 9);
+      ctx.fillRect(286, y + 12, 2, 9);
+   }
+   ctx.fillStyle = '#ffffff';
+   ctx.fillRect(100, 0, 6, 600);
+   ctx.fillRect(290, 0, 6, 600);
+   ctx.fillStyle = '#f6c945';
+   for (let y = -60 + dashOffset; y < 600; y += 60) {
+      ctx.fillRect(197, y, 6, 30);
+   }
+}
+function drawHud(biome) {
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+   ctx.fillRect(15, 12, 220, 88);
+   ctx.fillStyle = '#ffffff';
+   ctx.font = '20px Arial';
+   ctx.fillText(`Score: ${score}`, 25, 34);
+   ctx.fillStyle = '#f6c945';
+   ctx.font = '16px Arial';
+   ctx.fillText(biome.name, 25, 56);
+   const activeEffects = [];
+   if (boostFrames > 0) activeEffects.push('TURBO');
+   if (companionFrames > 0) activeEffects.push('PAL');
+   if (blurFrames > 0) activeEffects.push('WOBBLY');
+   if (activeEffects.length > 0) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '14px Arial';
+      ctx.fillText(activeEffects.join(' | '), 25, 78);
+   }
+}
+function createExplosion(x, y) {
+   explosionParticles = [];
+   const colors = ['#ffdd55', '#ff8c00', '#ff3b30', '#ffffff'];
+   for (let i = 0; i < 32; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2 + Math.random() * 5;
+      explosionParticles.push({
+         x,
+         y,
+         vx: Math.cos(angle) * speed,
+         vy: Math.sin(angle) * speed,
+         radius: 2 + Math.random() * 5,
+         color: colors[Math.floor(Math.random() * colors.length)]
+      });
+   }
+}
+function drawExplosion() {
+   ctx.save();
+   for (const particle of explosionParticles) {
+      ctx.fillStyle = particle.color;
+      ctx.beginPath();
+      ctx.arc(
+         particle.x + particle.vx * 2,
+         particle.y + particle.vy * 2,
+         particle.radius,
+         0,
+         Math.PI * 2
+      );
+      ctx.fill();
+   }
+   ctx.restore();
+}
+function drawGameOverScreen() {
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+   ctx.fillRect(0, 0, 400, 600);
+   ctx.fillStyle = '#222222';
+   ctx.fillRect(55, 205, 290, 190);
+   ctx.strokeStyle = '#f0b323';
+   ctx.lineWidth = 3;
+   ctx.strokeRect(55, 205, 290, 190);
+   ctx.textAlign = 'center';
+   ctx.fillStyle = '#ff4a4a';
+   ctx.font = 'bold 36px Arial';
+   ctx.fillText('GAME OVER', 200, 260);
+   ctx.fillStyle = '#ffffff';
+   ctx.font = '24px Arial';
+   ctx.fillText(`Final Score: ${score}`, 200, 310);
+   ctx.fillStyle = '#dddddd';
+   ctx.font = '18px Arial';
+   ctx.fillText('Press R to restart', 200, 355);
+   ctx.textAlign = 'left';
+}
+function restartGame() {
+   carX = 178;
+   carVelocity = 0;
+   steeringAngle = 0;
+   dashOffset = 0;
+   rocks = [];
+   spawnTimer = 0;
+   traffic = [];
+   trafficTimer = 0;
+   pickups = [];
+   pickupTimer = 0;
+   boostFrames = 0;
+   companionFrames = 0;
+   blurFrames = 0;
+   gameOver = false;
+   elapsedFrames = 0;
+   score = 0;
+   explosionParticles = [];
+   canvas.style.filter = 'none';
+   Object.keys(keys).forEach((key) => {
+      keys[key] = false;
+   });
+   requestAnimationFrame(loop);
+}
 function loop() {
    const steeringDirection =
       (keys['d'] || keys['arrowright'] ? 1 : 0) -
       (keys['a'] || keys['arrowleft'] ? 1 : 0);
-
-   if (steeringDirection !== 0) {
-      carVelocity += steeringDirection * 0.7;
-   } else {
-      carVelocity *= 0.82;
-      if (Math.abs(carVelocity) < 0.05) {
-         carVelocity = 0;
-      }
+   const maxSteeringSpeed = boostFrames > 0 ? 7 : 5;
+   const steeringResponse = steeringDirection === 0 ? 0.12 : 0.16;
+   const targetVelocity = steeringDirection * maxSteeringSpeed;
+   carVelocity += (targetVelocity - carVelocity) * steeringResponse;
+   if (Math.abs(carVelocity) < 0.03) {
+      carVelocity = 0;
    }
-
-   carVelocity = Math.max(-6, Math.min(6, carVelocity));
    carX += carVelocity;
    const targetSteeringAngle = Math.max(-0.08, Math.min(0.08, carVelocity * 0.035));
    steeringAngle += (targetSteeringAngle - steeringAngle) * 0.18;
-
    if (gameOver) return;
-
    elapsedFrames++;
    score = Math.floor(elapsedFrames / 60);
    const difficultyLevel = Math.floor(elapsedFrames / 450);
@@ -165,7 +390,12 @@ function loop() {
    const trafficInterval = Math.max(70, 170 - difficultyLevel * 12);
    const trafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
    const trafficMistakeChance = Math.min(0.8, 0.45 + difficultyLevel * 0.08);
-
+   const biomeIndex = Math.floor(score / 30) % biomes.length;
+   const biome = biomes[biomeIndex];
+   if (boostFrames > 0) boostFrames--;
+   if (companionFrames > 0) companionFrames--;
+   if (blurFrames > 0) blurFrames--;
+   canvas.style.filter = blurFrames > 0 ? 'blur(3px)' : 'none';
    // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
    if (spawnTimer > spawnInterval) {
@@ -173,7 +403,6 @@ function loop() {
       rocks.push({ x: rockX, y: -30, w: 30, h: 24 });
       spawnTimer = 0;
    }
-
    trafficTimer++;
    if (trafficTimer > trafficInterval) {
       const lanes = [110, 175, 240];
@@ -188,49 +417,56 @@ function loop() {
          driftVelocity: 0,
          mistakeTimer: 40 + Math.random() * 100,
          mistakeCount: 0,
-         makesMistakes: Math.random() < trafficMistakeChance
+         makesMistakes: Math.random() < trafficMistakeChance,
+         dodgeCooldown: 0
       });
       trafficTimer = 0;
    }
-
+   pickupTimer++;
+   if (pickupTimer > 520) {
+      const lanes = [110, 175, 240];
+      const types = ['boost', 'companion', 'bottle'];
+      pickups.push({
+         x: lanes[Math.floor(Math.random() * lanes.length)],
+         y: -40,
+         type: types[Math.floor(Math.random() * types.length)]
+      });
+      pickupTimer = 0;
+   }
    const previousX = carX;
    carX = Math.max(carMinX, Math.min(carMaxX, carX));
    if (carX !== previousX) {
       carVelocity = 0;
    }
-
-   ctx.fillStyle = 'sandybrown';
-   ctx.fillRect(0, 0, 400, 600);
-
-   // 1. Gray road
-   ctx.fillStyle = '#333333';
-   ctx.fillRect(100, 0, 200, 600);
-
-   // 2. White lines
-   ctx.fillStyle = 'white';
-   ctx.fillRect(100, 0, 6, 600);
-   ctx.fillRect(290, 0, 6, 600);
-
-   // 3. Yellow center line (scrolling)
+   drawBiomeEnvironment(biome);
+   drawRoad(biome);
    dashOffset = (dashOffset + 6) % 60;
-   ctx.fillStyle = 'gold';
-   for (let y = -60 + dashOffset; y < 600; y += 60) {
-      ctx.fillRect(197, y, 6, 30);
-   }
-
-   ctx.fillStyle = 'white';
-   ctx.font = '20px Arial';
-   ctx.fillText(`Score: ${score}`, 15, 30);
-
+   drawHud(biome);
    // 4. Draw car
    drawCar(carX, steeringAngle);
-
+   if (companionFrames > 0) {
+      drawCompanion(carX);
+   }
    // 5. Move, draw, and check collision for traffic
    for (let i = traffic.length - 1; i >= 0; i--) {
       const vehicle = traffic[i];
       vehicle.y += trafficSpeed;
-
-      if (vehicle.makesMistakes) {
+      if (vehicle.dodgeCooldown > 0) {
+         vehicle.dodgeCooldown--;
+      }
+      const playerCenter = carX + 14;
+      const vehicleCenter = vehicle.x + 14;
+      const nearPlayer = vehicle.y > 220 &&
+         vehicle.y < 520 &&
+         Math.abs(playerCenter - vehicleCenter) < 85;
+      if (nearPlayer && vehicle.dodgeCooldown === 0) {
+         const dodgeDirection = vehicleCenter < playerCenter ? -1 : 1;
+         const dodgeTarget = vehicle.x + dodgeDirection * 65;
+         if (dodgeTarget >= carMinX && dodgeTarget <= carMaxX) {
+            vehicle.targetX = dodgeTarget;
+            vehicle.dodgeCooldown = 120;
+         }
+      } else if (vehicle.makesMistakes) {
          vehicle.mistakeTimer--;
          if (vehicle.mistakeTimer <= 0 && vehicle.mistakeCount < 3) {
             if (vehicle.targetX === vehicle.laneX) {
@@ -244,64 +480,73 @@ function loop() {
             } else {
                vehicle.targetX = vehicle.laneX;
             }
-
             vehicle.mistakeCount++;
             vehicle.mistakeTimer = 70 + Math.random() * 100;
          }
       }
-
       vehicle.driftVelocity += (vehicle.targetX - vehicle.x) * 0.025;
       vehicle.driftVelocity *= 0.88;
       vehicle.driftVelocity = Math.max(-1.4, Math.min(1.4, vehicle.driftVelocity));
       vehicle.x += vehicle.driftVelocity;
       drawTrafficCar(vehicle.x, vehicle.y, vehicle.color);
-
       const hit = carX - carLeftOffset < vehicle.x + carRightOffset &&
          carX + carRightOffset > vehicle.x - carLeftOffset &&
          carTop < vehicle.y + 48 &&
          carBottom > vehicle.y;
-
-      if (hit) {
+      if (hit && !gameOver) {
          gameOver = true;
+         createExplosion(carX + 14, 516);
       }
-
       if (vehicle.y > 600) {
          traffic.splice(i, 1);
       }
    }
-
    // 6. Move, draw, and check collision for rocks
    for (let i = rocks.length - 1; i >= 0; i--) {
       const rock = rocks[i];
       rock.y += rockSpeed;
-
       ctx.fillStyle = 'gray';
       ctx.fillRect(rock.x, rock.y, rock.w, rock.h);
       ctx.fillStyle = 'black';
       ctx.fillRect(rock.x + 5, rock.y + 5, rock.w - 10, rock.h - 10);
-
       const hit = carX - carLeftOffset < rock.x + rock.w &&
          carX + carRightOffset > rock.x &&
          carTop < rock.y + rock.h &&
          carBottom > rock.y;
-
-      if (hit) {
+      if (hit && !gameOver) {
          gameOver = true;
+         createExplosion(carX + 14, 516);
       }
-
       if (rock.y > 600) {
          rocks.splice(i, 1);
       }
    }
-
-   if (gameOver) {
-      ctx.fillStyle = 'black';
-      ctx.font = '30px Arial';
-      ctx.fillText('Game Over', 120, 300);
-      ctx.font = '20px Arial';
-      ctx.fillText(`Final Score: ${score}`, 125, 335);
+   // 7. Move, draw, and collect random pickups
+   for (let i = pickups.length - 1; i >= 0; i--) {
+      const pickup = pickups[i];
+      pickup.y += rockSpeed;
+      drawPickup(pickup);
+      const hit = carX - carLeftOffset < pickup.x + 26 &&
+         carX + carRightOffset > pickup.x &&
+         carTop < pickup.y + 28 &&
+         carBottom > pickup.y;
+      if (hit) {
+         if (pickup.type === 'boost') {
+            boostFrames = 360;
+         } else if (pickup.type === 'companion') {
+            companionFrames = 720;
+         } else {
+            blurFrames = 300;
+         }
+         pickups.splice(i, 1);
+      } else if (pickup.y > 600) {
+         pickups.splice(i, 1);
+      }
    }
-
+   if (gameOver) {
+      drawGameOverScreen();
+      drawExplosion();
+   }
    if (!gameOver) {
       requestAnimationFrame(loop);
    }
