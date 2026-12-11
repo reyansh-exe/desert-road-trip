@@ -1,5 +1,7 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
+const restartButton = document.getElementById('restart-button');
+const mobileControls = document.querySelector('.mobile-controls');
 ctx.scale(2, 1.5);
 let carX = 178;
 let carVelocity = 0;
@@ -88,6 +90,7 @@ document.querySelectorAll('[data-control]').forEach((button) => {
    button.addEventListener('lostpointercapture', releaseControl);
    button.addEventListener('contextmenu', (e) => e.preventDefault());
 });
+restartButton.addEventListener('click', restartGame);
 function drawCar(x, angle) {
    ctx.save();
    ctx.translate(x + 14, 516);
@@ -356,7 +359,7 @@ function drawGameOverScreen() {
    ctx.fillText(`Final Score: ${score}`, 200, 310);
    ctx.fillStyle = '#dddddd';
    ctx.font = '18px Arial';
-   ctx.fillText('Press R to restart', 200, 355);
+   ctx.fillText('Press R or tap Restart', 200, 355);
    ctx.textAlign = 'left';
 }
 function restartGame() {
@@ -378,6 +381,8 @@ function restartGame() {
    score = 0;
    explosionParticles = [];
    graceFrames = 180;
+   restartButton.hidden = true;
+   mobileControls.hidden = false;
    canvas.style.filter = 'none';
    Object.keys(keys).forEach((key) => {
       keys[key] = false;
@@ -565,6 +570,8 @@ function loop() {
       }
    }
    if (gameOver) {
+      restartButton.hidden = false;
+      mobileControls.hidden = true;
       drawGameOverScreen();
       drawExplosion();
       drawCar(carX, steeringAngle);
@@ -576,3 +583,4 @@ function loop() {
 
 canvas.focus();
 loop();
+ 

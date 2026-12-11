@@ -51,6 +51,23 @@ body {
     color: #151515;
 }
 
+.game-shell > #restart-button {
+    min-width: 160px;
+    height: 52px;
+    border: 3px solid #f6c945;
+    border-radius: 8px;
+    background: #343434;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: bold;
+    touch-action: manipulation;
+}
+
+.game-shell > #restart-button:active {
+    background: #f6c945;
+    color: #151515;
+}
+
 @media (hover: none), (pointer: coarse), (max-width: 700px) {
     #game {
         max-height: calc(100vh - 110px);
