@@ -2,6 +2,7 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const restartButton = document.getElementById('restart-button');
 const mobileControls = document.querySelector('.mobile-controls');
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 ctx.scale(2, 1.5);
 let carX = 178;
 let carVelocity = 0;
@@ -38,6 +39,55 @@ const carTop = 493;
 const carBottom = 540;
 const carMinX = roadLeft + carLeftOffset;
 const carMaxX = roadRight - carRightOffset;
+function playSound(type) {
+   const sounds = {
+      shoot: {
+         waveform: 'square',
+         startFrequency: 440,
+         endFrequency: 120,
+         duration: 0.13,
+         volume: 0.12
+      },
+      pickup: {
+         waveform: 'triangle',
+         startFrequency: 320,
+         endFrequency: 880,
+         duration: 0.2,
+         volume: 0.15
+      },
+      crash: {
+         waveform: 'sawtooth',
+         startFrequency: 90,
+         endFrequency: 35,
+         duration: 0.35,
+         volume: 0.22
+      }
+   };
+   const sound = sounds[type];
+   if (!sound) return;
+   if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+   }
+   const now = audioCtx.currentTime;
+   const oscillator = audioCtx.createOscillator();
+   const gain = audioCtx.createGain();
+   oscillator.type = sound.waveform;
+   oscillator.frequency.setValueAtTime(sound.startFrequency, now);
+   oscillator.frequency.exponentialRampToValueAtTime(
+      sound.endFrequency,
+      now + sound.duration
+   );
+   gain.gain.setValueAtTime(0.0001, now);
+   gain.gain.exponentialRampToValueAtTime(sound.volume, now + 0.005);
+   gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + sound.duration
+   );
+   oscillator.connect(gain);
+   gain.connect(audioCtx.destination);
+   oscillator.start(now);
+   oscillator.stop(now + sound.duration + 0.01);
+}
 const biomes = [
    {
       name: 'Golden Desert',
@@ -631,6 +681,7 @@ function loop() {
       }
       if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
+         playSound('crash');
          createExplosion(carX + 14, 516);
       }
       if (vehicle.y > 600) {
@@ -655,6 +706,7 @@ function loop() {
       }
       if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
+         playSound('crash');
          createExplosion(carX + 14, 516);
       }
       if (rock.y > 600) {
@@ -666,6 +718,7 @@ function loop() {
          shootCooldown--;
       } else {
          bullets.push({ x: carX + 14, y: 486 });
+         playSound('shoot');
          shootCooldown = savageFrames > 0 ? 5 : 12;
       }
    } else if (shootCooldown > 0) {
@@ -716,6 +769,7 @@ function loop() {
          carTop < pickup.y + 28 &&
          carBottom > pickup.y;
       if (hit) {
+         playSound('pickup');
          if (pickup.type === 'boost') {
             boostFrames = 360;
          } else if (pickup.type === 'companion') {
@@ -752,4 +806,3 @@ function loop() {
 canvas.focus();
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 animationFrameId = requestAnimationFrame(loop);
-   
