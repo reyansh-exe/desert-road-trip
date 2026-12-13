@@ -22,6 +22,7 @@ let elapsedFrames = 0;
 let score = 0;
 let explosionParticles = [];
 let graceFrames = 180;
+let animationFrameId = null;
 const roadLeft = 100;
 const roadRight = 300;
 const carLeftOffset = 5;
@@ -381,13 +382,15 @@ function restartGame() {
    score = 0;
    explosionParticles = [];
    graceFrames = 180;
-   restartButton.hidden = true;
-   mobileControls.hidden = false;
+   mobileControls.classList.remove('game-over');
    canvas.style.filter = 'none';
    Object.keys(keys).forEach((key) => {
       keys[key] = false;
    });
-   requestAnimationFrame(loop);
+   if (animationFrameId !== null) {
+      cancelAnimationFrame(animationFrameId);
+   }
+   animationFrameId = requestAnimationFrame(loop);
 }
 function loop() {
    const steeringDirection =
@@ -570,14 +573,13 @@ function loop() {
       }
    }
    if (gameOver) {
-      restartButton.hidden = false;
-      mobileControls.hidden = true;
+      mobileControls.classList.add('game-over');
       drawGameOverScreen();
       drawExplosion();
       drawCar(carX, steeringAngle);
    }
    if (!gameOver) {
-      requestAnimationFrame(loop);
+      animationFrameId = requestAnimationFrame(loop);
    }
 }
 
