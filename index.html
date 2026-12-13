@@ -8,11 +8,30 @@
 </head>
 <body>
     <main class="game-shell">
-        <canvas id="game" width="800" height="900" tabindex="0" aria-label="Desert road trip game"></canvas>
-        <div class="mobile-controls" aria-label="Touch steering controls">
-            <button type="button" data-control="arrowleft" aria-label="Steer left">&larr;</button>
-            <button type="button" data-control="arrowright" aria-label="Steer right">&rarr;</button>
-            <button id="restart-button" type="button" aria-label="Restart game">Restart</button>
+        <header class="game-header">
+            <div class="title-group">
+                <span class="eyebrow">Desert survival run</span>
+                <h1>Desert Road-trip</h1>
+            </div>
+            <button id="restart-button" class="restart-button" type="button" aria-label="Restart game">
+                <span aria-hidden="true">&#8635;</span>
+                Restart
+            </button>
+        </header>
+
+        <div class="game-frame">
+            <canvas id="game" width="800" height="900" tabindex="0"
+                aria-label="Desert road trip game" aria-describedby="game-instructions"></canvas>
+        </div>
+
+        <div class="game-footer">
+            <p id="game-instructions" class="keyboard-hint">
+                Steer with <kbd>A</kbd> / <kbd>D</kbd> or the arrow keys
+            </p>
+            <div class="mobile-controls" aria-label="Touch steering controls">
+                <button type="button" data-control="arrowleft" aria-label="Steer left">&larr;</button>
+                <button type="button" data-control="arrowright" aria-label="Steer right">&rarr;</button>
+            </div>
         </div>
     </main>
     <script src="game.js"></script>

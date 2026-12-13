@@ -17,14 +17,21 @@ let pickupTimer = 0;
 let boostFrames = 0;
 let companionFrames = 0;
 let blurFrames = 0;
+let gunFrames = 0;
+let bullets = [];
+let shootCooldown = 0;
+let shieldFrames = 0;
+let slowFrames = 0;
+let crazyFrames = 0;
+let savageFrames = 0;
 let gameOver = false;
 let elapsedFrames = 0;
 let score = 0;
 let explosionParticles = [];
 let graceFrames = 180;
 let animationFrameId = null;
-const roadLeft = 100;
-const roadRight = 300;
+const roadLeft = 96;
+const roadRight = 304;
 const carLeftOffset = 5;
 const carRightOffset = 33;
 const carTop = 493;
@@ -206,6 +213,72 @@ function drawPickup(pickup) {
       ctx.fill();
       ctx.fillStyle = '#5b3219';
       ctx.fillRect(10, 11, 4, 3);
+   } else if (pickup.type === 'gun') {
+      ctx.fillStyle = '#48d7ff';
+      ctx.fillRect(4, 9, 19, 9);
+      ctx.fillRect(20, 11, 7, 5);
+      ctx.fillRect(9, 18, 8, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(5, 10, 12, 3);
+   } else if (pickup.type === 'shield') {
+      ctx.fillStyle = '#65e6ff';
+      ctx.beginPath();
+      ctx.moveTo(13, 1);
+      ctx.lineTo(25, 6);
+      ctx.lineTo(23, 18);
+      ctx.quadraticCurveTo(21, 25, 13, 29);
+      ctx.quadraticCurveTo(5, 25, 3, 18);
+      ctx.lineTo(1, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(11, 8, 4, 13);
+      ctx.fillRect(7, 12, 12, 4);
+   } else if (pickup.type === 'slow') {
+      ctx.fillStyle = '#c792ff';
+      ctx.beginPath();
+      ctx.arc(13, 14, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(12, 5, 3, 10);
+      ctx.fillRect(12, 14, 8, 3);
+   } else if (pickup.type === 'crazy') {
+      ctx.fillStyle = '#ff4fd8';
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.lineTo(17, 9);
+      ctx.lineTo(27, 6);
+      ctx.lineTo(21, 14);
+      ctx.lineTo(27, 22);
+      ctx.lineTo(17, 19);
+      ctx.lineTo(13, 29);
+      ctx.lineTo(9, 19);
+      ctx.lineTo(0, 22);
+      ctx.lineTo(6, 14);
+      ctx.lineTo(0, 6);
+      ctx.lineTo(9, 9);
+      ctx.closePath();
+      ctx.fill();
+   } else if (pickup.type === 'savage') {
+      ctx.fillStyle = '#ff3b30';
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.lineTo(18, 8);
+      ctx.lineTo(27, 5);
+      ctx.lineTo(23, 14);
+      ctx.lineTo(27, 23);
+      ctx.lineTo(18, 20);
+      ctx.lineTo(13, 29);
+      ctx.lineTo(8, 20);
+      ctx.lineTo(0, 23);
+      ctx.lineTo(4, 14);
+      ctx.lineTo(0, 5);
+      ctx.lineTo(9, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(11, 8, 4, 12);
+      ctx.fillRect(8, 11, 10, 4);
    } else {
       ctx.fillStyle = '#8f4a28';
       ctx.fillRect(10, 3, 8, 5);
@@ -214,6 +287,14 @@ function drawPickup(pickup) {
       ctx.fillStyle = '#f5d6a8';
       ctx.fillRect(9, 11, 10, 5);
    }
+   ctx.restore();
+}
+function drawBullet(bullet) {
+   ctx.save();
+   ctx.fillStyle = '#48d7ff';
+   ctx.fillRect(bullet.x - 4, bullet.y, 8, 14);
+   ctx.fillStyle = '#ffffff';
+   ctx.fillRect(bullet.x - 2, bullet.y, 4, 10);
    ctx.restore();
 }
 function drawCompanion(x) {
@@ -271,13 +352,13 @@ function drawBiomeEnvironment(biome) {
 }
 function drawRoad(biome) {
    ctx.fillStyle = biome.shoulder;
-   ctx.fillRect(92, 0, 216, 600);
+   ctx.fillRect(88, 0, 224, 600);
    const roadGradient = ctx.createLinearGradient(100, 0, 300, 0);
    roadGradient.addColorStop(0, '#2b2b2b');
    roadGradient.addColorStop(0.5, biome.road);
    roadGradient.addColorStop(1, '#2b2b2b');
    ctx.fillStyle = roadGradient;
-   ctx.fillRect(100, 0, 200, 600);
+   ctx.fillRect(96, 0, 208, 600);
    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
    const textureOffset = dashOffset * 2 % 24;
    for (let y = -24 + textureOffset; y < 600; y += 24) {
@@ -285,8 +366,8 @@ function drawRoad(biome) {
       ctx.fillRect(286, y + 12, 2, 9);
    }
    ctx.fillStyle = '#ffffff';
-   ctx.fillRect(100, 0, 6, 600);
-   ctx.fillRect(290, 0, 6, 600);
+   ctx.fillRect(96, 0, 6, 600);
+   ctx.fillRect(298, 0, 6, 600);
    ctx.fillStyle = '#f6c945';
    for (let y = -60 + dashOffset; y < 600; y += 60) {
       ctx.fillRect(197, y, 6, 30);
@@ -305,6 +386,11 @@ function drawHud(biome) {
    if (boostFrames > 0) activeEffects.push('TURBO');
    if (companionFrames > 0) activeEffects.push('PAL');
    if (blurFrames > 0) activeEffects.push('WOBBLY');
+   if (gunFrames > 0) activeEffects.push('BLASTER');
+   if (shieldFrames > 0) activeEffects.push('SHIELD');
+   if (slowFrames > 0) activeEffects.push('SLOW');
+   if (crazyFrames > 0) activeEffects.push('CRAZY');
+   if (savageFrames > 0) activeEffects.push('SAVAGE');
    if (activeEffects.length > 0) {
       ctx.fillStyle = '#ffffff';
       ctx.font = '14px Arial';
@@ -359,9 +445,18 @@ function drawGameOverScreen() {
    ctx.font = '24px Arial';
    ctx.fillText(`Final Score: ${score}`, 200, 310);
    ctx.fillStyle = '#dddddd';
+   ctx.font = '16px Arial';
+   ctx.fillText(getDeathMessage(score), 200, 340);
    ctx.font = '18px Arial';
-   ctx.fillText('Press R or tap Restart', 200, 355);
+   ctx.fillText('Press R or tap Restart', 200, 370);
    ctx.textAlign = 'left';
+}
+function getDeathMessage(score) {
+   if (score < 10) return 'You blinked. The desert did not.';
+   if (score < 30) return 'The desert wins. Again.';
+   if (score < 60) return 'Road rage level: tourist.';
+   if (score < 100) return 'That was savage... for a bit.';
+   return 'You made the desert sweat.';
 }
 function restartGame() {
    carX = 178;
@@ -377,6 +472,13 @@ function restartGame() {
    boostFrames = 0;
    companionFrames = 0;
    blurFrames = 0;
+   gunFrames = 0;
+   bullets = [];
+   shootCooldown = 0;
+   shieldFrames = 0;
+   slowFrames = 0;
+   crazyFrames = 0;
+   savageFrames = 0;
    gameOver = false;
    elapsedFrames = 0;
    score = 0;
@@ -396,35 +498,37 @@ function loop() {
    const steeringDirection =
       (keys['d'] || keys['arrowright'] ? 1 : 0) -
       (keys['a'] || keys['arrowleft'] ? 1 : 0);
-   const maxSteeringSpeed = boostFrames > 0 ? 7 : 5;
-   const targetVelocity = steeringDirection * maxSteeringSpeed;
-   if (steeringDirection !== 0) {
-      carVelocity = targetVelocity;
-   } else {
-      carVelocity *= 0.72;
-   }
-   if (Math.abs(carVelocity) < 0.03) {
-      carVelocity = 0;
-   }
+   const steeringSpeed = 2.5;
+   carVelocity = steeringDirection * steeringSpeed;
    carX += carVelocity;
    const targetSteeringAngle = Math.max(-0.08, Math.min(0.08, carVelocity * 0.035));
-   steeringAngle += (targetSteeringAngle - steeringAngle) * 0.35;
+   steeringAngle = targetSteeringAngle;
    if (gameOver) return;
    elapsedFrames++;
    score = Math.floor(elapsedFrames / 60);
    const difficultyLevel = Math.floor(elapsedFrames / 450);
    const spawnInterval = Math.max(12, 45 - difficultyLevel * 5);
-   const rockSpeed = Math.min(15, 7 + difficultyLevel * 0.8);
+   const baseRockSpeed = Math.min(15, 7 + difficultyLevel * 0.8);
+   const rockSpeed = slowFrames > 0 ? baseRockSpeed * 0.55 : baseRockSpeed;
    const trafficInterval = Math.max(70, 170 - difficultyLevel * 12);
-   const trafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
+   const baseTrafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
+   const trafficSpeed = slowFrames > 0 ? baseTrafficSpeed * 0.55 : baseTrafficSpeed;
    const trafficMistakeChance = Math.min(0.8, 0.45 + difficultyLevel * 0.08);
    const biomeIndex = Math.floor(score / 30) % biomes.length;
    const biome = biomes[biomeIndex];
    if (boostFrames > 0) boostFrames--;
    if (companionFrames > 0) companionFrames--;
    if (blurFrames > 0) blurFrames--;
+   if (gunFrames > 0) gunFrames--;
+   if (shieldFrames > 0) shieldFrames--;
+   if (slowFrames > 0) slowFrames--;
+   if (crazyFrames > 0) crazyFrames--;
+   if (savageFrames > 0) savageFrames--;
    if (graceFrames > 0) graceFrames--;
-   canvas.style.filter = blurFrames > 0 ? 'blur(3px)' : 'none';
+   const filters = [];
+   if (blurFrames > 0) filters.push('blur(3px)');
+   if (crazyFrames > 0) filters.push('hue-rotate(90deg)', 'saturate(1.8)');
+   canvas.style.filter = filters.join(' ');
    // Rocks appear faster and move quicker as the game progresses.
    spawnTimer++;
    if (spawnTimer > spawnInterval) {
@@ -454,7 +558,16 @@ function loop() {
    pickupTimer++;
    if (pickupTimer > 520) {
       const lanes = [110, 175, 240];
-      const types = ['boost', 'companion', 'bottle'];
+      const types = [
+         'boost',
+         'companion',
+         'bottle',
+         'gun',
+         'shield',
+         'slow',
+         'crazy',
+         'savage'
+      ];
       pickups.push({
          x: lanes[Math.floor(Math.random() * lanes.length)],
          y: -40,
@@ -522,6 +635,10 @@ function loop() {
          carX + carRightOffset > vehicle.x - carLeftOffset &&
          carTop < vehicle.y + 48 &&
          carBottom > vehicle.y;
+      if (hit && (shieldFrames > 0 || crazyFrames > 0 || savageFrames > 0)) {
+         traffic.splice(i, 1);
+         continue;
+      }
       if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
          createExplosion(carX + 14, 516);
@@ -542,12 +659,61 @@ function loop() {
          carX + carRightOffset > rock.x &&
          carTop < rock.y + rock.h &&
          carBottom > rock.y;
+      if (hit && (shieldFrames > 0 || crazyFrames > 0 || savageFrames > 0)) {
+         rocks.splice(i, 1);
+         continue;
+      }
       if (hit && !gameOver && graceFrames === 0) {
          gameOver = true;
          createExplosion(carX + 14, 516);
       }
       if (rock.y > 600) {
          rocks.splice(i, 1);
+      }
+   }
+   if (gunFrames > 0 || savageFrames > 0) {
+      if (shootCooldown > 0) {
+         shootCooldown--;
+      } else {
+         bullets.push({ x: carX + 14, y: 486 });
+         shootCooldown = savageFrames > 0 ? 5 : 12;
+      }
+   } else if (shootCooldown > 0) {
+      shootCooldown--;
+   }
+   for (let i = bullets.length - 1; i >= 0; i--) {
+      const bullet = bullets[i];
+      bullet.y -= 12;
+      drawBullet(bullet);
+      let destroyed = false;
+      for (let j = traffic.length - 1; j >= 0; j--) {
+         const vehicle = traffic[j];
+         const hit = bullet.x > vehicle.x - 4 &&
+            bullet.x < vehicle.x + 32 &&
+            bullet.y < vehicle.y + 48 &&
+            bullet.y + 14 > vehicle.y;
+         if (hit) {
+            traffic.splice(j, 1);
+            destroyed = true;
+            break;
+         }
+      }
+      if (!destroyed) {
+         for (let j = rocks.length - 1; j >= 0; j--) {
+            const rock = rocks[j];
+            const hit = bullet.x > rock.x - 4 &&
+               bullet.x < rock.x + rock.w + 4 &&
+               bullet.y < rock.y + rock.h &&
+               bullet.y + 14 > rock.y;
+            if (hit) {
+               rocks.splice(j, 1);
+               destroyed = true;
+               break;
+            }
+         }
+      }
+      if (destroyed || bullet.y < -14) {
+         bullets.splice(i, 1);
       }
    }
    // 7. Move, draw, and collect random pickups
@@ -564,6 +730,16 @@ function loop() {
             boostFrames = 360;
          } else if (pickup.type === 'companion') {
             companionFrames = 720;
+         } else if (pickup.type === 'gun') {
+            gunFrames = 720;
+         } else if (pickup.type === 'shield') {
+            shieldFrames = 600;
+         } else if (pickup.type === 'slow') {
+            slowFrames = 480;
+         } else if (pickup.type === 'crazy') {
+            crazyFrames = 420;
+         } else if (pickup.type === 'savage') {
+            savageFrames = 480;
          } else {
             blurFrames = 300;
          }
@@ -584,5 +760,6 @@ function loop() {
 }
 
 canvas.focus();
-loop();
- 
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+animationFrameId = requestAnimationFrame(loop);
+   
