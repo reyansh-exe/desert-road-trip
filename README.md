@@ -1,6 +1,6 @@
 # Desert Road Trip
 
-Hey I'm Reyansh! This is **Desert Road Trip**, a browser-based endless driving arcade game I built where you dodge desert rocks and oncoming traffic while grabbing random power-ups to survive as long as possible.I think i make ia littel harder :D
+Hey I'm Reyansh! This is **Desert Road Trip**, a browser-based endless driving arcade game I built where you dodge desert rocks and oncoming traffic while grabbing random power-ups to survive as long as possible.I think i make it littel harder :D
 
 **Play the Live Game at :** https://reyansh-exe.github.io/desert-road-trip/
 
