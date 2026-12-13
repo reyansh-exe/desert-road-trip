@@ -444,19 +444,9 @@ function drawGameOverScreen() {
    ctx.fillStyle = '#ffffff';
    ctx.font = '24px Arial';
    ctx.fillText(`Final Score: ${score}`, 200, 310);
-   ctx.fillStyle = '#dddddd';
-   ctx.font = '16px Arial';
-   ctx.fillText(getDeathMessage(score), 200, 340);
    ctx.font = '18px Arial';
    ctx.fillText('Press R or tap Restart', 200, 370);
    ctx.textAlign = 'left';
-}
-function getDeathMessage(score) {
-   if (score < 10) return 'You blinked. The desert did not.';
-   if (score < 30) return 'The desert wins. Again.';
-   if (score < 60) return 'Road rage level: tourist.';
-   if (score < 100) return 'That was savage... for a bit.';
-   return 'You made the desert sweat.';
 }
 function restartGame() {
    carX = 178;
@@ -507,10 +497,10 @@ function loop() {
    elapsedFrames++;
    score = Math.floor(elapsedFrames / 60);
    const difficultyLevel = Math.floor(elapsedFrames / 450);
-   const spawnInterval = Math.max(12, 45 - difficultyLevel * 5);
+   const spawnInterval = Math.max(12, 43 - difficultyLevel * 5);
    const baseRockSpeed = Math.min(15, 7 + difficultyLevel * 0.8);
    const rockSpeed = slowFrames > 0 ? baseRockSpeed * 0.55 : baseRockSpeed;
-   const trafficInterval = Math.max(70, 170 - difficultyLevel * 12);
+   const trafficInterval = Math.max(70, 165 - difficultyLevel * 12);
    const baseTrafficSpeed = Math.min(11, 5 + difficultyLevel * 0.6);
    const trafficSpeed = slowFrames > 0 ? baseTrafficSpeed * 0.55 : baseTrafficSpeed;
    const trafficMistakeChance = Math.min(0.8, 0.45 + difficultyLevel * 0.08);
